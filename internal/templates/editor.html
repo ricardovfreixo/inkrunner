@@ -1,0 +1,1033 @@
+{{ define "editor" }}
+{{ template "base" . }}
+{{ end }}
+
+{{ define "title" }}{{ .Article.Title }} | INKRUNNER{{ end }}
+
+{{ define "content" }}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-terminal-orange">
+                &gt; {{ .Article.Title }}<span class="terminal-cursor">_</span>
+            </h1>
+            <p class="text-sm text-terminal-text/60 mt-1">
+                {{ .Article.Slug }} · {{ .Article.CreatedAt.Format "Jan 02, 2006" }}
+                {{ if .Article.ScheduledAt }}
+                <span class="text-terminal-orange ml-2">
+                    <svg class="w-4 h-4 inline-block -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    Scheduled: {{ .Article.ScheduledAt.Format "Jan 02, 2006" }}
+                </span>
+                {{ end }}
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span id="save-status" class="text-sm text-terminal-text/60"></span>
+            {{ template "status-badge" (dict "Status" .Article.Status) }}
+            {{ if ne .Article.Status "ready" }}
+            <button type="button"
+                    hx-post="/articles/{{ .Article.Slug }}/mark-ready"
+                    hx-confirm="Mark this article as ready for publishing?"
+                    class="terminal-btn-primary text-sm">
+                Mark as Ready
+            </button>
+            {{ end }}
+            {{ if eq .Article.Status "ready" }}
+            <button type="button" id="publish-website-btn"
+                    hx-post="/articles/{{ .Article.Slug }}/publish-website"
+                    hx-confirm="Publish this article to coredatalabs.com?"
+                    class="terminal-btn-secondary text-sm flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                </svg>
+                Publish to Website
+            </button>
+            {{ end }}
+            <button type="button" onclick="showScheduleModal()" class="terminal-btn-secondary text-sm flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                Schedule
+            </button>
+        </div>
+    </div>
+
+    <div id="publish-result"></div>
+
+    <div class="terminal-card p-0">
+        <div class="border-b border-terminal-border bg-terminal-bg/50">
+            <nav class="flex overflow-x-auto gap-1 p-2" role="tablist">
+                <button type="button" class="tab-btn active" data-tab="main" role="tab" aria-selected="true">
+                    Main Article
+                </button>
+                <button type="button" class="tab-btn" data-tab="twitter" role="tab" aria-selected="false">
+                    Twitter Thread
+                </button>
+                <button type="button" class="tab-btn" data-tab="linkedin" role="tab" aria-selected="false">
+                    LinkedIn
+                </button>
+                <button type="button" class="tab-btn" data-tab="medium" role="tab" aria-selected="false">
+                    Medium
+                </button>
+                <button type="button" class="tab-btn" data-tab="images" role="tab" aria-selected="false">
+                    Images
+                </button>
+            </nav>
+        </div>
+
+        <div class="p-6">
+            <!-- Main Article Tab -->
+            <div id="tab-main" class="tab-content active">
+                <form id="main-form" class="space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div>
+                            <label for="title" class="block text-sm font-medium text-terminal-text mb-2">
+                                Title <span class="text-terminal-orange">*</span>
+                            </label>
+                            <input type="text" id="title" name="title" value="{{ .Article.Title }}"
+                                   class="terminal-input w-full"
+                                   hx-post="/articles/{{ .Article.Slug }}/autosave"
+                                   hx-trigger="input changed delay:2s"
+                                   hx-include="#main-form"
+                                   hx-indicator="#save-status"
+                                   required>
+                        </div>
+                        <div>
+                            <label for="description" class="block text-sm font-medium text-terminal-text mb-2">
+                                Description
+                            </label>
+                            <input type="text" id="description" name="description" value="{{ .Article.Description }}"
+                                   class="terminal-input w-full"
+                                   placeholder="Brief description for SEO..."
+                                   hx-post="/articles/{{ .Article.Slug }}/autosave"
+                                   hx-trigger="input changed delay:2s"
+                                   hx-include="#main-form"
+                                   hx-indicator="#save-status">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="tags" class="block text-sm font-medium text-terminal-text mb-2">
+                            Tags
+                        </label>
+                        <input type="text" id="tags" name="tags" value="{{ .Tags }}"
+                               class="terminal-input w-full"
+                               placeholder="comma, separated, tags"
+                               hx-post="/articles/{{ .Article.Slug }}/autosave"
+                               hx-trigger="input changed delay:2s"
+                               hx-include="#main-form"
+                               hx-indicator="#save-status">
+                    </div>
+                    <div>
+                        <label for="content" class="block text-sm font-medium text-terminal-text mb-2">
+                            Content (Markdown)
+                        </label>
+                        <textarea id="content" name="content" rows="20"
+                                  class="terminal-input w-full font-mono text-sm resize-y"
+                                  placeholder="Write your article in Markdown..."
+                                  hx-post="/articles/{{ .Article.Slug }}/autosave"
+                                  hx-trigger="input changed delay:2s"
+                                  hx-include="#main-form"
+                                  hx-indicator="#save-status">{{ .Content }}</textarea>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Twitter Tab -->
+            <div id="tab-twitter" class="tab-content hidden">
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-medium text-terminal-text">Twitter Thread</h3>
+                            <p class="text-sm text-terminal-text/60">Split tweets with --- or use numbered format (1/, 2/, etc.)</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="copy-mark-twitter" class="terminal-btn-secondary flex items-center gap-2"
+                                    onclick="copyAndMark('twitter', 'twitter-content')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                Copy & Mark
+                            </button>
+                            <button type="button" id="publish-twitter" class="terminal-btn-primary flex items-center gap-2"
+                                    onclick="showPublishModal('twitter')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                Mark Published
+                            </button>
+                        </div>
+                    </div>
+                    {{ template "platform_status" (dict "Platform" "twitter" "Status" .TwitterStatus "Slug" .Article.Slug) }}
+                    <div>
+                        <textarea id="twitter-content" name="twitter_content" rows="15"
+                                  class="terminal-input w-full font-mono text-sm resize-y"
+                                  placeholder="Tweet 1 here (280 chars max)&#10;---&#10;Tweet 2 here&#10;---&#10;Or use: 1/ First tweet&#10;2/ Second tweet"
+                                  hx-post="/articles/{{ .Article.Slug }}/autosave/twitter"
+                                  hx-trigger="input changed delay:2s"
+                                  hx-indicator="#save-status"
+                                  oninput="updateTwitterPreview()">{{ .TwitterContent }}</textarea>
+                    </div>
+                    <div id="twitter-preview" class="space-y-3">
+                        <!-- Tweet preview rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- LinkedIn Tab -->
+            <div id="tab-linkedin" class="tab-content hidden">
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-medium text-terminal-text">LinkedIn Post</h3>
+                            <p class="text-sm text-terminal-text/60">Character limit: 3,000</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="copy-mark-linkedin" class="terminal-btn-secondary flex items-center gap-2"
+                                    onclick="copyAndMark('linkedin', 'linkedin-content')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                Copy & Mark
+                            </button>
+                            <button type="button" id="publish-linkedin" class="terminal-btn-primary flex items-center gap-2"
+                                    onclick="showPublishModal('linkedin')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                Mark Published
+                            </button>
+                        </div>
+                    </div>
+                    {{ template "platform_status" (dict "Platform" "linkedin" "Status" .LinkedInStatus "Slug" .Article.Slug) }}
+                    <div class="relative">
+                        <textarea id="linkedin-content" name="linkedin_content" rows="15"
+                                  class="terminal-input w-full font-mono text-sm resize-y"
+                                  placeholder="Write your LinkedIn post here..."
+                                  hx-post="/articles/{{ .Article.Slug }}/autosave/linkedin"
+                                  hx-trigger="input changed delay:2s"
+                                  hx-indicator="#save-status"
+                                  oninput="updateCharCount('linkedin-content', 'linkedin-count', 3000)">{{ .LinkedInContent }}</textarea>
+                        <div class="absolute bottom-3 right-3 text-sm">
+                            <span id="linkedin-count" class="text-terminal-text/60">0</span>
+                            <span class="text-terminal-text/40">/ 3000</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medium Tab -->
+            <div id="tab-medium" class="tab-content hidden">
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-medium text-terminal-text">Medium Article</h3>
+                            <p class="text-sm text-terminal-text/60">
+                                Remember to set canonical URL to
+                                <span class="text-terminal-orange">coredatalabs.com/{{ .Article.Slug }}</span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="copy-mark-medium" class="terminal-btn-secondary flex items-center gap-2"
+                                    onclick="copyAndMark('medium', 'medium-content')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                Copy & Mark
+                            </button>
+                            <button type="button" id="publish-medium" class="terminal-btn-primary flex items-center gap-2"
+                                    onclick="showPublishModal('medium')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                Mark Published
+                            </button>
+                        </div>
+                    </div>
+                    {{ template "platform_status" (dict "Platform" "medium" "Status" .MediumStatus "Slug" .Article.Slug) }}
+                    <div class="bg-terminal-surface border border-terminal-border rounded p-3 mb-4">
+                        <p class="text-sm text-terminal-text/80">
+                            <strong class="text-terminal-orange">Note:</strong> When publishing to Medium,
+                            import the article via the Medium editor's import feature, then set the canonical
+                            URL in story settings to point to coredatalabs.com.
+                        </p>
+                    </div>
+                    <div>
+                        <textarea id="medium-content" name="medium_content" rows="15"
+                                  class="terminal-input w-full font-mono text-sm resize-y"
+                                  placeholder="Write your Medium article here (Markdown supported)..."
+                                  hx-post="/articles/{{ .Article.Slug }}/autosave/medium"
+                                  hx-trigger="input changed delay:2s"
+                                  hx-indicator="#save-status">{{ .MediumContent }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Images Tab -->
+            <div id="tab-images" class="tab-content hidden">
+                <div class="space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-medium text-terminal-text">Image Generation Prompts</h3>
+                            <p class="text-sm text-terminal-text/60">Prompts for ChatGPT/DALL-E image generation (up to 2)</p>
+                        </div>
+                        <button type="button" id="generate-prompts-btn"
+                                class="terminal-btn-primary flex items-center gap-2"
+                                hx-post="/articles/{{ .Article.Slug }}/generate-prompts"
+                                hx-target="#prompts-container"
+                                hx-swap="innerHTML"
+                                hx-indicator="#generate-prompts-btn">
+                            <svg class="w-4 h-4 htmx-indicator animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            Generate from Content
+                        </button>
+                    </div>
+
+                    <div class="bg-terminal-surface border border-terminal-border rounded p-3">
+                        <p class="text-sm text-terminal-text/80">
+                            <strong class="text-terminal-orange">Workflow:</strong>
+                            Generate prompts from article content, copy to ChatGPT/DALL-E, save generated images to the
+                            <code class="bg-terminal-bg px-1 py-0.5 rounded text-terminal-blue">images/</code> folder in your article directory.
+                        </p>
+                    </div>
+
+                    <div id="prompts-container" class="space-y-6">
+                        <!-- Banner Image Prompt -->
+                        <div class="terminal-card bg-terminal-bg">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <label for="image-prompt-1" class="block text-sm font-medium text-terminal-text">
+                                        Banner Image Prompt
+                                    </label>
+                                    {{ if .ImagePath1 }}
+                                    <span class="flex items-center gap-1 text-green-500 text-sm">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        Uploaded
+                                    </span>
+                                    {{ end }}
+                                </div>
+                                <button type="button" class="terminal-btn-secondary text-sm flex items-center gap-2"
+                                        onclick="copyToClipboardById('image-prompt-1')">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                    </svg>
+                                    Copy
+                                </button>
+                            </div>
+                            <textarea id="image-prompt-1" name="image_prompt_1" rows="4"
+                                      class="terminal-input w-full font-mono text-sm resize-y"
+                                      placeholder="Describe the banner image for ChatGPT..."
+                                      hx-post="/articles/{{ .Article.Slug }}/autosave/images"
+                                      hx-trigger="input changed delay:2s"
+                                      hx-include="[name='image_prompt_1'], [name='image_prompt_2']"
+                                      hx-indicator="#save-status">{{ .ImagePrompt1 }}</textarea>
+                            <div class="mt-4 pt-4 border-t border-terminal-border">
+                                <div class="flex items-start gap-4">
+                                    <div id="image-preview-1" class="flex-shrink-0">
+                                        {{ if .ImagePath1 }}
+                                        <img src="/articles/{{ .Article.Slug }}/image/{{ imageName .ImagePath1 }}"
+                                             alt="Banner image" class="max-w-[200px] max-h-[150px] rounded border border-terminal-border object-contain bg-terminal-surface">
+                                        {{ else }}
+                                        <div class="w-[200px] h-[100px] bg-terminal-surface rounded border border-terminal-border flex items-center justify-center text-terminal-text/40 text-sm">
+                                            No image
+                                        </div>
+                                        {{ end }}
+                                    </div>
+                                    <div class="flex-1 space-y-2">
+                                        <label class="block text-sm text-terminal-text/60">Upload generated image</label>
+                                        <input type="file" id="image-upload-1" accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="uploadImage(1)">
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" onclick="document.getElementById('image-upload-1').click()"
+                                                    class="terminal-btn-secondary text-sm flex items-center gap-2">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                                Choose File
+                                            </button>
+                                            {{ if .ImagePath1 }}
+                                            <button type="button" onclick="deleteImage(1)"
+                                                    class="text-red-500 hover:text-red-400 text-sm flex items-center gap-1">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                                Remove
+                                            </button>
+                                            {{ end }}
+                                        </div>
+                                        <p class="text-xs text-terminal-text/40">Accepts: JPG, PNG, WebP</p>
+                                        <div id="upload-status-1" class="text-sm"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Social Card Prompt -->
+                        <div class="terminal-card bg-terminal-bg">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <label for="image-prompt-2" class="block text-sm font-medium text-terminal-text">
+                                        Social Card Prompt
+                                    </label>
+                                    {{ if .ImagePath2 }}
+                                    <span class="flex items-center gap-1 text-green-500 text-sm">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        Uploaded
+                                    </span>
+                                    {{ end }}
+                                </div>
+                                <button type="button" class="terminal-btn-secondary text-sm flex items-center gap-2"
+                                        onclick="copyToClipboardById('image-prompt-2')">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                    </svg>
+                                    Copy
+                                </button>
+                            </div>
+                            <textarea id="image-prompt-2" name="image_prompt_2" rows="4"
+                                      class="terminal-input w-full font-mono text-sm resize-y"
+                                      placeholder="Describe the social card image for ChatGPT..."
+                                      hx-post="/articles/{{ .Article.Slug }}/autosave/images"
+                                      hx-trigger="input changed delay:2s"
+                                      hx-include="[name='image_prompt_1'], [name='image_prompt_2']"
+                                      hx-indicator="#save-status">{{ .ImagePrompt2 }}</textarea>
+                            <div class="mt-4 pt-4 border-t border-terminal-border">
+                                <div class="flex items-start gap-4">
+                                    <div id="image-preview-2" class="flex-shrink-0">
+                                        {{ if .ImagePath2 }}
+                                        <img src="/articles/{{ .Article.Slug }}/image/{{ imageName .ImagePath2 }}"
+                                             alt="Social card image" class="max-w-[200px] max-h-[150px] rounded border border-terminal-border object-contain bg-terminal-surface">
+                                        {{ else }}
+                                        <div class="w-[200px] h-[100px] bg-terminal-surface rounded border border-terminal-border flex items-center justify-center text-terminal-text/40 text-sm">
+                                            No image
+                                        </div>
+                                        {{ end }}
+                                    </div>
+                                    <div class="flex-1 space-y-2">
+                                        <label class="block text-sm text-terminal-text/60">Upload generated image</label>
+                                        <input type="file" id="image-upload-2" accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="uploadImage(2)">
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" onclick="document.getElementById('image-upload-2').click()"
+                                                    class="terminal-btn-secondary text-sm flex items-center gap-2">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                                Choose File
+                                            </button>
+                                            {{ if .ImagePath2 }}
+                                            <button type="button" onclick="deleteImage(2)"
+                                                    class="text-red-500 hover:text-red-400 text-sm flex items-center gap-1">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                                Remove
+                                            </button>
+                                            {{ end }}
+                                        </div>
+                                        <p class="text-xs text-terminal-text/40">Accepts: JPG, PNG, WebP</p>
+                                        <div id="upload-status-2" class="text-sm"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tab-btn {
+        @apply min-w-[120px] px-6 py-3 text-sm font-medium text-terminal-text
+               bg-transparent border border-terminal-border rounded-t-lg
+               hover:border-terminal-orange hover:bg-terminal-orange/10
+               transition-all whitespace-nowrap text-center;
+    }
+    .tab-btn.active {
+        @apply bg-terminal-orange text-white border-terminal-orange shadow-glow-orange;
+    }
+    .tab-content {
+        @apply block;
+    }
+    .tab-content.hidden {
+        @apply hidden;
+    }
+    .htmx-request #save-status::after {
+        content: 'Saving...';
+        @apply text-terminal-orange;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tab = this.dataset.tab;
+
+            // Update button states
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
+            this.classList.add('active');
+            this.setAttribute('aria-selected', 'true');
+
+            // Update content visibility
+            document.querySelectorAll('.tab-content').forEach(c => {
+                c.classList.add('hidden');
+            });
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+
+            // Initialize content for tab
+            if (tab === 'twitter') {
+                updateTwitterPreview();
+            } else if (tab === 'linkedin') {
+                updateCharCount('linkedin-content', 'linkedin-count', 3000);
+            }
+        });
+    });
+
+    // Initialize
+    updateTwitterPreview();
+    updateCharCount('linkedin-content', 'linkedin-count', 3000);
+
+    // HTMX events
+    document.body.addEventListener('htmx:afterRequest', function(evt) {
+        const status = document.getElementById('save-status');
+        const triggerEl = evt.detail.elt;
+
+        // Handle publish-website response
+        if (triggerEl && triggerEl.id === 'publish-website-btn') {
+            const resultDiv = document.getElementById('publish-result');
+            try {
+                const response = JSON.parse(evt.detail.xhr.responseText);
+                if (evt.detail.successful && response.status === 'published') {
+                    resultDiv.innerHTML = `
+                        <div class="bg-green-900/50 border border-green-600 rounded p-4 mb-4">
+                            <div class="flex items-center gap-2 text-green-400 font-medium">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                Published to Website
+                            </div>
+                            <p class="text-sm text-terminal-text/80 mt-2">
+                                File created at: <code class="bg-terminal-bg px-1 py-0.5 rounded text-terminal-blue">${response.file_path}</code>
+                            </p>
+                        </div>
+                    `;
+                    // Update status badge to published
+                    setTimeout(() => { location.reload(); }, 2000);
+                } else if (response.error) {
+                    resultDiv.innerHTML = `
+                        <div class="bg-red-900/50 border border-red-600 rounded p-4 mb-4">
+                            <div class="flex items-center gap-2 text-red-400 font-medium">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Publish Failed
+                            </div>
+                            <p class="text-sm text-terminal-text/80 mt-2">${response.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                console.error('Failed to parse publish response', e);
+            }
+            return;
+        }
+
+        // Handle autosave responses
+        if (evt.detail.successful) {
+            status.textContent = 'Saved';
+            status.classList.remove('text-red-500');
+            status.classList.add('text-green-500');
+        } else {
+            status.textContent = 'Save failed';
+            status.classList.remove('text-green-500');
+            status.classList.add('text-red-500');
+        }
+        setTimeout(() => {
+            status.textContent = '';
+        }, 2000);
+    });
+});
+
+function updateTwitterPreview() {
+    const content = document.getElementById('twitter-content').value;
+    const preview = document.getElementById('twitter-preview');
+
+    if (!content.trim()) {
+        preview.innerHTML = '<p class="text-terminal-text/40 text-sm">Enter content above to preview tweets</p>';
+        return;
+    }
+
+    // Parse tweets - split by --- or numbered format
+    let tweets;
+    if (content.includes('---')) {
+        tweets = content.split(/\n?---\n?/).map(t => t.trim()).filter(t => t);
+    } else if (/^\d+[\/\.]/.test(content.trim())) {
+        tweets = content.split(/\n(?=\d+[\/\.])/).map(t => t.replace(/^\d+[\/\.]\s*/, '').trim()).filter(t => t);
+    } else {
+        tweets = [content.trim()];
+    }
+
+    let html = '<div class="space-y-3">';
+    tweets.forEach((tweet, i) => {
+        const charCount = tweet.length;
+        const isOverLimit = charCount > 280;
+        const countClass = isOverLimit ? 'text-red-500 font-bold' : 'text-terminal-text/60';
+
+        html += `
+            <div class="terminal-card bg-terminal-bg">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="text-xs text-terminal-text/40 mb-2">Tweet ${i + 1}</div>
+                        <p class="text-sm text-terminal-text whitespace-pre-wrap">${escapeHtml(tweet)}</p>
+                    </div>
+                    <div class="text-sm ${countClass}">${charCount}/280</div>
+                </div>
+                ${isOverLimit ? '<p class="text-xs text-red-500 mt-2">⚠ Exceeds 280 character limit</p>' : ''}
+            </div>
+        `;
+    });
+    html += '</div>';
+    preview.innerHTML = html;
+}
+
+function updateCharCount(textareaId, countId, maxChars) {
+    const textarea = document.getElementById(textareaId);
+    const countEl = document.getElementById(countId);
+    if (!textarea || !countEl) return;
+
+    const count = textarea.value.length;
+    countEl.textContent = count;
+
+    if (count > maxChars) {
+        countEl.classList.remove('text-terminal-text/60');
+        countEl.classList.add('text-red-500', 'font-bold');
+    } else {
+        countEl.classList.add('text-terminal-text/60');
+        countEl.classList.remove('text-red-500', 'font-bold');
+    }
+}
+
+function copyTwitterThread() {
+    const content = document.getElementById('twitter-content').value;
+    copyAndShowFeedback(content, 'copy-twitter');
+}
+
+function copyToClipboardById(elementId) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const text = el.value || el.innerText || el.textContent;
+    const btn = event.currentTarget;
+    copyAndShowFeedback(text, btn);
+}
+
+function copyAndShowFeedback(text, btnOrId) {
+    const btn = typeof btnOrId === 'string' ? document.getElementById(btnOrId) : btnOrId;
+
+    navigator.clipboard.writeText(text).then(() => {
+        showCopySuccess(btn);
+    }).catch(() => {
+        // Fallback
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            document.execCommand('copy');
+            showCopySuccess(btn);
+        } catch (e) {
+            console.error('Copy failed', e);
+        }
+        document.body.removeChild(textarea);
+    });
+}
+
+function showCopySuccess(btn) {
+    if (!btn) return;
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = `
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        Copied!
+    `;
+    btn.classList.remove('terminal-btn-primary', 'terminal-btn-secondary');
+    btn.classList.add('bg-green-600', 'text-white');
+
+    setTimeout(() => {
+        btn.innerHTML = originalHTML;
+        btn.classList.remove('bg-green-600', 'text-white');
+        btn.classList.add('terminal-btn-primary');
+    }, 2000);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+const articleSlug = '{{ .Article.Slug }}';
+
+function copyAndMark(platform, contentId) {
+    const el = document.getElementById(contentId);
+    if (!el) return;
+    const text = el.value || el.innerText || el.textContent;
+    const btn = document.getElementById('copy-mark-' + platform);
+
+    navigator.clipboard.writeText(text).then(() => {
+        fetch(`/articles/${articleSlug}/mark-copied/${platform}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'copied') {
+                    showCopySuccess(btn);
+                    updatePlatformStatus(platform, { copied_at: data.copied_at });
+                }
+            })
+            .catch(err => console.error('Mark copied failed', err));
+    }).catch(() => {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            document.execCommand('copy');
+            fetch(`/articles/${articleSlug}/mark-copied/${platform}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'copied') {
+                        showCopySuccess(btn);
+                        updatePlatformStatus(platform, { copied_at: data.copied_at });
+                    }
+                });
+        } catch (e) {
+            console.error('Copy failed', e);
+        }
+        document.body.removeChild(textarea);
+    });
+}
+
+function showPublishModal(platform) {
+    const modal = document.getElementById('publish-modal');
+    const platformInput = document.getElementById('publish-platform');
+    const urlInput = document.getElementById('publish-url');
+    const titleEl = document.getElementById('publish-modal-title');
+
+    platformInput.value = platform;
+    urlInput.value = '';
+    titleEl.textContent = 'Mark ' + platform.charAt(0).toUpperCase() + platform.slice(1) + ' as Published';
+
+    modal.classList.remove('hidden');
+    urlInput.focus();
+}
+
+function closePublishModal() {
+    const modal = document.getElementById('publish-modal');
+    modal.classList.add('hidden');
+}
+
+function submitPublish() {
+    const platform = document.getElementById('publish-platform').value;
+    const url = document.getElementById('publish-url').value.trim();
+
+    const formData = new FormData();
+    formData.append('external_url', url);
+
+    fetch(`/articles/${articleSlug}/mark-published/${platform}`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'published') {
+            closePublishModal();
+            updatePlatformStatus(platform, {
+                published_at: data.published_at,
+                external_url: data.external_url
+            });
+        } else if (data.error) {
+            alert('Failed to mark as published: ' + data.error);
+        }
+    })
+    .catch(err => {
+        console.error('Mark published failed', err);
+        alert('Failed to mark as published');
+    });
+}
+
+function updatePlatformStatus(platform, data) {
+    const statusEl = document.getElementById('status-' + platform);
+    if (!statusEl) return;
+
+    let html = '';
+    if (data.published_at) {
+        const date = new Date(data.published_at);
+        const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        html = `<div class="flex items-center gap-2 text-green-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            <span class="text-sm">Published ${formattedDate}</span>`;
+        if (data.external_url) {
+            html += ` <a href="${escapeHtml(data.external_url)}" target="_blank" class="text-terminal-blue hover:underline text-sm">View</a>`;
+        }
+        html += `</div>`;
+    } else if (data.copied_at) {
+        const date = new Date(data.copied_at);
+        const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        html = `<div class="flex items-center gap-2 text-terminal-orange">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            <span class="text-sm">Copied ${formattedDate}</span>
+        </div>`;
+    }
+    statusEl.innerHTML = html;
+}
+
+function uploadImage(order) {
+    const fileInput = document.getElementById('image-upload-' + order);
+    const statusEl = document.getElementById('upload-status-' + order);
+    const file = fileInput.files[0];
+
+    if (!file) return;
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+        statusEl.innerHTML = '<span class="text-red-500">Invalid file type. Use JPG, PNG, or WebP.</span>';
+        return;
+    }
+
+    statusEl.innerHTML = '<span class="text-terminal-orange">Uploading...</span>';
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    fetch(`/articles/${articleSlug}/upload-image/${order}`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'uploaded') {
+            statusEl.innerHTML = '<span class="text-green-500">Upload successful!</span>';
+            setTimeout(() => location.reload(), 1000);
+        } else if (data.error) {
+            statusEl.innerHTML = `<span class="text-red-500">${escapeHtml(data.error)}</span>`;
+        }
+    })
+    .catch(err => {
+        console.error('Upload failed', err);
+        statusEl.innerHTML = '<span class="text-red-500">Upload failed</span>';
+    });
+}
+
+function deleteImage(order) {
+    if (!confirm('Remove this image?')) return;
+
+    const statusEl = document.getElementById('upload-status-' + order);
+    statusEl.innerHTML = '<span class="text-terminal-orange">Removing...</span>';
+
+    fetch(`/articles/${articleSlug}/delete-image/${order}`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'deleted') {
+            statusEl.innerHTML = '<span class="text-green-500">Removed!</span>';
+            setTimeout(() => location.reload(), 1000);
+        } else if (data.error) {
+            statusEl.innerHTML = `<span class="text-red-500">${escapeHtml(data.error)}</span>`;
+        }
+    })
+    .catch(err => {
+        console.error('Delete failed', err);
+        statusEl.innerHTML = '<span class="text-red-500">Delete failed</span>';
+    });
+}
+
+function showScheduleModal() {
+    const modal = document.getElementById('schedule-modal');
+    const dateInput = document.getElementById('schedule-date');
+    modal.classList.remove('hidden');
+    dateInput.focus();
+}
+
+function closeScheduleModal() {
+    const modal = document.getElementById('schedule-modal');
+    modal.classList.add('hidden');
+}
+
+function submitSchedule() {
+    const dateInput = document.getElementById('schedule-date');
+    const dateValue = dateInput.value;
+
+    if (!dateValue) {
+        alert('Please select a date');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('scheduled_date', dateValue);
+
+    fetch(`/articles/${articleSlug}/schedule`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'scheduled') {
+            closeScheduleModal();
+            location.reload();
+        } else if (data.error) {
+            alert('Failed to schedule: ' + data.error);
+        }
+    })
+    .catch(err => {
+        console.error('Schedule failed', err);
+        alert('Failed to schedule article');
+    });
+}
+
+function clearSchedule() {
+    if (!confirm('Clear the scheduled date for this article?')) return;
+
+    fetch(`/articles/${articleSlug}/clear-schedule`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'cleared') {
+            closeScheduleModal();
+            location.reload();
+        } else if (data.error) {
+            alert('Failed to clear schedule: ' + data.error);
+        }
+    })
+    .catch(err => {
+        console.error('Clear schedule failed', err);
+        alert('Failed to clear schedule');
+    });
+}
+</script>
+
+<!-- Publish Modal -->
+<div id="publish-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="terminal-card w-full max-w-md mx-4">
+        <h3 id="publish-modal-title" class="text-lg font-medium text-terminal-orange mb-4">Mark as Published</h3>
+        <input type="hidden" id="publish-platform" value="">
+        <div class="space-y-4">
+            <div>
+                <label for="publish-url" class="block text-sm font-medium text-terminal-text mb-2">
+                    External URL (optional)
+                </label>
+                <input type="url" id="publish-url"
+                       class="terminal-input w-full"
+                       placeholder="https://..."
+                       onkeydown="if(event.key === 'Enter') submitPublish()">
+                <p class="text-xs text-terminal-text/60 mt-1">Link to the published post on the platform</p>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closePublishModal()" class="terminal-btn-secondary">
+                    Cancel
+                </button>
+                <button type="button" onclick="submitPublish()" class="terminal-btn-primary">
+                    Mark Published
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Modal -->
+<div id="schedule-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="terminal-card w-full max-w-md mx-4">
+        <h3 class="text-lg font-medium text-terminal-orange mb-4">
+            <svg class="w-5 h-5 inline-block -mt-0.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            Schedule Article
+        </h3>
+        <div class="space-y-4">
+            <div>
+                <label for="schedule-date" class="block text-sm font-medium text-terminal-text mb-2">
+                    Publish Date
+                </label>
+                <input type="date" id="schedule-date"
+                       class="terminal-input w-full"
+                       value="{{ if .Article.ScheduledAt }}{{ .Article.ScheduledAt.Format "2006-01-02" }}{{ end }}"
+                       onkeydown="if(event.key === 'Enter') submitSchedule()">
+                <p class="text-xs text-terminal-text/60 mt-1">Select the date when this article should be published</p>
+            </div>
+            {{ if .Article.ScheduledAt }}
+            <div class="bg-terminal-surface border border-terminal-border rounded p-3">
+                <p class="text-sm text-terminal-text/80">
+                    Currently scheduled for <span class="text-terminal-orange font-medium">{{ .Article.ScheduledAt.Format "January 02, 2006" }}</span>
+                </p>
+            </div>
+            {{ end }}
+            <div class="flex justify-between">
+                {{ if .Article.ScheduledAt }}
+                <button type="button" onclick="clearSchedule()" class="text-red-500 hover:text-red-400 text-sm flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    Clear Schedule
+                </button>
+                {{ else }}
+                <div></div>
+                {{ end }}
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeScheduleModal()" class="terminal-btn-secondary">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="submitSchedule()" class="terminal-btn-primary">
+                        Set Schedule
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}
+
+{{ define "platform_status" }}
+<div id="status-{{ .Platform }}" class="text-sm">
+{{ if and .Status .Status.PublishedAt }}
+    <div class="flex items-center gap-2 text-green-500">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span>Published {{ .Status.PublishedAt.Format "Jan 02, 2006 3:04 PM" }}</span>
+        {{ if .Status.ExternalURL }}
+        <a href="{{ .Status.ExternalURL }}" target="_blank" class="text-terminal-blue hover:underline">View</a>
+        {{ end }}
+    </div>
+{{ else if and .Status .Status.CopiedAt }}
+    <div class="flex items-center gap-2 text-terminal-orange">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+        <span>Copied {{ .Status.CopiedAt.Format "Jan 02, 2006 3:04 PM" }}</span>
+    </div>
+{{ end }}
+</div>
+{{ end }}

@@ -1,0 +1,50 @@
+{{ define "card" }}
+<div class="terminal-card {{ .Class }}"
+     {{ if .ID }}id="{{ .ID }}"{{ end }}>
+    {{ if .Title }}
+    <div class="border-b border-terminal-border pb-3 mb-4">
+        <h3 class="text-lg font-bold text-terminal-orange">{{ .Title }}</h3>
+        {{ if .Subtitle }}
+        <p class="text-sm text-terminal-text/60 mt-1">{{ .Subtitle }}</p>
+        {{ end }}
+    </div>
+    {{ end }}
+    <div class="card-content">
+        {{ .Content }}
+    </div>
+</div>
+{{ end }}
+
+{{ define "card-simple" }}
+<div class="terminal-card {{ .Class }}"
+     {{ if .ID }}id="{{ .ID }}"{{ end }}>
+    {{ .Content }}
+</div>
+{{ end }}
+
+{{ define "card-clickable" }}
+<a href="{{ .Href }}"
+   class="terminal-card block hover:border-terminal-orange hover:border-glow-orange transition-all {{ .Class }}"
+   {{ if .ID }}id="{{ .ID }}"{{ end }}>
+    {{ if .Title }}
+    <div class="border-b border-terminal-border pb-3 mb-4">
+        <h3 class="text-lg font-bold text-terminal-orange">{{ .Title }}</h3>
+        {{ if .Subtitle }}
+        <p class="text-sm text-terminal-text/60 mt-1">{{ .Subtitle }}</p>
+        {{ end }}
+    </div>
+    {{ end }}
+    <div class="card-content">
+        {{ .Content }}
+    </div>
+</a>
+{{ end }}
+
+{{ define "card-header" }}
+<div class="border-b border-terminal-border pb-3 mb-4">
+    <h3 class="text-lg font-bold text-terminal-orange">{{ .Title }}</h3>
+    {{ if .Subtitle }}
+    <p class="text-sm text-terminal-text/60 mt-1">{{ .Subtitle }}</p>
+    {{ end }}
+</div>
+{{ end }}

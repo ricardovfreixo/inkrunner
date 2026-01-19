@@ -1,0 +1,56 @@
+{{ define "base" }}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0d0d0d">
+    <title>{{ block "title" . }}INKRUNNER{{ end }}</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body class="h-full bg-terminal-bg text-terminal-text font-mono antialiased">
+    <div class="min-h-full flex flex-col">
+        <nav class="border-b border-terminal-border bg-terminal-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center space-x-8">
+                        <a href="/" class="text-terminal-orange text-xl font-bold tracking-wider hover:text-glow-orange transition-all">
+                            INKRUNNER<span class="terminal-cursor">_</span>
+                        </a>
+                        <div class="hidden md:flex space-x-6">
+                            <a href="/dashboard" class="text-terminal-text hover:text-terminal-orange transition-colors">Dashboard</a>
+                            <a href="/articles/new" class="text-terminal-text hover:text-terminal-orange transition-colors">New Article</a>
+                            <a href="/settings" class="text-terminal-text hover:text-terminal-orange transition-colors">Settings</a>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <form action="/logout" method="POST">
+                            <button type="submit" class="text-terminal-text hover:text-terminal-blue transition-colors">
+                                Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-1">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {{ block "content" . }}{{ end }}
+            </div>
+        </main>
+
+        <footer class="border-t border-terminal-border bg-terminal-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between text-sm text-terminal-text/60">
+                    <span>INKRUNNER v0.1</span>
+                    <span>coredatalabs.com</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>
+{{ end }}

@@ -1,0 +1,71 @@
+{{ define "article_prompt" }}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Article - Inkrunner</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+</head>
+<body class="min-h-screen bg-terminal-bg text-terminal-text">
+    <div class="max-w-4xl mx-auto p-6">
+        <header class="flex items-center justify-between mb-8">
+            <h1 class="text-2xl text-terminal-orange">generate article<span class="terminal-cursor">_</span></h1>
+            <a href="/articles" class="text-terminal-blue hover:text-glow-blue">&larr; back to articles</a>
+        </header>
+
+        {{if .Error}}
+        <div class="bg-red-900/50 border border-red-500 text-red-200 px-4 py-2 mb-4 rounded">
+            {{.Error}}
+        </div>
+        {{end}}
+
+        <form method="POST" action="/articles/generate" class="space-y-6">
+            <div>
+                <label for="prompt" class="block text-sm text-terminal-text mb-2">prompt</label>
+                <textarea
+                    id="prompt"
+                    name="prompt"
+                    rows="16"
+                    required
+                    autofocus
+                    class="w-full bg-terminal-surface border border-terminal-border rounded px-4 py-3 font-mono text-sm text-terminal-text placeholder-terminal-text/40 focus:outline-none focus:border-terminal-orange focus:ring-1 focus:ring-terminal-orange resize-y"
+                    placeholder="Describe the article you want to create...
+
+Example:
+Write a technical deep-dive on implementing rate limiting in Go.
+Cover token bucket and sliding window algorithms.
+Include code examples and benchmarks.
+Target audience: intermediate Go developers.">{{.Prompt}}</textarea>
+                <div class="flex items-center justify-between mt-2 text-xs text-terminal-text/50">
+                    <span>tip: be specific about topic, audience, and style</span>
+                    <span id="char-count">0 characters</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button type="submit" class="terminal-btn-primary px-6 py-2">
+                    generate article
+                </button>
+                <a href="/articles/new/manual" class="text-terminal-blue hover:text-glow-blue text-sm">
+                    or create manually &rarr;
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const textarea = document.getElementById('prompt');
+        const charCount = document.getElementById('char-count');
+
+        function updateCharCount() {
+            const count = textarea.value.length;
+            charCount.textContent = count + ' character' + (count !== 1 ? 's' : '');
+        }
+
+        textarea.addEventListener('input', updateCharCount);
+        updateCharCount();
+    </script>
+</body>
+</html>
+{{ end }}

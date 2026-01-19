@@ -1,0 +1,50 @@
+{{ define "articles" }}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Articles - Inkrunner</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+</head>
+<body class="min-h-screen bg-terminal-bg text-terminal-text">
+    <div class="max-w-4xl mx-auto p-6">
+        <header class="flex items-center justify-between mb-8">
+            <h1 class="text-2xl text-terminal-orange">articles<span class="terminal-cursor">_</span></h1>
+            <a href="/articles/new" class="terminal-btn-primary px-4 py-2">+ new article</a>
+        </header>
+
+        {{if not .Articles}}
+        <div class="terminal-card p-8 text-center">
+            <p class="text-terminal-text/70 mb-4">no articles yet</p>
+            <a href="/articles/new" class="terminal-btn-primary px-4 py-2 inline-block">create your first article</a>
+        </div>
+        {{else}}
+        <div class="space-y-2">
+            {{range .Articles}}
+            <div class="terminal-card p-4 flex items-center justify-between hover:border-terminal-orange/50 transition-colors">
+                <div class="flex-1">
+                    <a href="/articles/{{.Slug}}/edit" class="text-terminal-orange hover:text-glow-orange font-medium">
+                        {{.Title}}
+                    </a>
+                    {{if .Description}}
+                    <p class="text-terminal-text/50 text-sm mt-1">{{.Description}}</p>
+                    {{end}}
+                </div>
+                <div class="flex items-center gap-4 text-sm">
+                    <span class="px-2 py-1 rounded text-xs
+                        {{if eq (print .Status) "draft"}}bg-yellow-900/50 text-yellow-300{{end}}
+                        {{if eq (print .Status) "ready"}}bg-blue-900/50 text-blue-300{{end}}
+                        {{if eq (print .Status) "published"}}bg-green-900/50 text-green-300{{end}}
+                        {{if eq (print .Status) "archived"}}bg-gray-700/50 text-gray-400{{end}}
+                    ">{{.Status}}</span>
+                    <span class="text-terminal-text/50">{{.CreatedAt.Format "2006-01-02"}}</span>
+                </div>
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+</body>
+</html>
+{{ end }}

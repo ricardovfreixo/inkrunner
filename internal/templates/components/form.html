@@ -1,0 +1,111 @@
+{{ define "input" }}
+<div class="mb-4 {{ .WrapperClass }}">
+    {{ if .Label }}
+    <label for="{{ .ID }}" class="block text-sm font-medium text-terminal-text mb-2">
+        {{ .Label }}
+        {{ if .Required }}<span class="text-terminal-orange">*</span>{{ end }}
+    </label>
+    {{ end }}
+    <input type="{{ if .Type }}{{ .Type }}{{ else }}text{{ end }}"
+           id="{{ .ID }}"
+           name="{{ .Name }}"
+           {{ if .Value }}value="{{ .Value }}"{{ end }}
+           {{ if .Placeholder }}placeholder="{{ .Placeholder }}"{{ end }}
+           {{ if .Required }}required{{ end }}
+           {{ if .Disabled }}disabled{{ end }}
+           {{ if .Readonly }}readonly{{ end }}
+           {{ if .Autofocus }}autofocus{{ end }}
+           {{ if .Autocomplete }}autocomplete="{{ .Autocomplete }}"{{ end }}
+           class="terminal-input w-full {{ .Class }}">
+    {{ if .Help }}
+    <p class="mt-1 text-sm text-terminal-text/60">{{ .Help }}</p>
+    {{ end }}
+    {{ if .Error }}
+    <p class="mt-1 text-sm text-red-500">{{ .Error }}</p>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ define "textarea" }}
+<div class="mb-4 {{ .WrapperClass }}">
+    {{ if .Label }}
+    <label for="{{ .ID }}" class="block text-sm font-medium text-terminal-text mb-2">
+        {{ .Label }}
+        {{ if .Required }}<span class="text-terminal-orange">*</span>{{ end }}
+    </label>
+    {{ end }}
+    <textarea id="{{ .ID }}"
+              name="{{ .Name }}"
+              {{ if .Placeholder }}placeholder="{{ .Placeholder }}"{{ end }}
+              {{ if .Required }}required{{ end }}
+              {{ if .Disabled }}disabled{{ end }}
+              {{ if .Readonly }}readonly{{ end }}
+              {{ if .Rows }}rows="{{ .Rows }}"{{ else }}rows="4"{{ end }}
+              class="terminal-input w-full resize-y {{ .Class }}">{{ .Value }}</textarea>
+    {{ if .Help }}
+    <p class="mt-1 text-sm text-terminal-text/60">{{ .Help }}</p>
+    {{ end }}
+    {{ if .Error }}
+    <p class="mt-1 text-sm text-red-500">{{ .Error }}</p>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ define "select" }}
+<div class="mb-4 {{ .WrapperClass }}">
+    {{ if .Label }}
+    <label for="{{ .ID }}" class="block text-sm font-medium text-terminal-text mb-2">
+        {{ .Label }}
+        {{ if .Required }}<span class="text-terminal-orange">*</span>{{ end }}
+    </label>
+    {{ end }}
+    <select id="{{ .ID }}"
+            name="{{ .Name }}"
+            {{ if .Required }}required{{ end }}
+            {{ if .Disabled }}disabled{{ end }}
+            class="terminal-input w-full cursor-pointer {{ .Class }}">
+        {{ if .Placeholder }}
+        <option value="" disabled {{ if not .Value }}selected{{ end }}>{{ .Placeholder }}</option>
+        {{ end }}
+        {{ range .Options }}
+        <option value="{{ .Value }}" {{ if eq .Value $.Value }}selected{{ end }}>{{ .Label }}</option>
+        {{ end }}
+    </select>
+    {{ if .Help }}
+    <p class="mt-1 text-sm text-terminal-text/60">{{ .Help }}</p>
+    {{ end }}
+    {{ if .Error }}
+    <p class="mt-1 text-sm text-red-500">{{ .Error }}</p>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ define "checkbox" }}
+<div class="mb-4 {{ .WrapperClass }}">
+    <label class="flex items-center cursor-pointer">
+        <input type="checkbox"
+               id="{{ .ID }}"
+               name="{{ .Name }}"
+               {{ if .Checked }}checked{{ end }}
+               {{ if .Disabled }}disabled{{ end }}
+               {{ if .Value }}value="{{ .Value }}"{{ end }}
+               class="w-4 h-4 bg-terminal-bg border-terminal-border rounded focus:ring-terminal-orange focus:ring-2 text-terminal-orange {{ .Class }}">
+        <span class="ml-2 text-sm text-terminal-text">{{ .Label }}</span>
+    </label>
+    {{ if .Help }}
+    <p class="mt-1 text-sm text-terminal-text/60 ml-6">{{ .Help }}</p>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ define "form-group" }}
+<div class="space-y-4 {{ .Class }}">
+    {{ .Content }}
+</div>
+{{ end }}
+
+{{ define "form-actions" }}
+<div class="flex items-center justify-end space-x-4 pt-4 border-t border-terminal-border mt-6 {{ .Class }}">
+    {{ .Content }}
+</div>
+{{ end }}

@@ -1,0 +1,176 @@
+{{ define "settings" }}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0d0d0d">
+    <title>Settings | INKRUNNER</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body class="h-full bg-terminal-bg text-terminal-text font-mono antialiased">
+    <div class="min-h-full flex flex-col">
+        <nav class="border-b border-terminal-border bg-terminal-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center space-x-8">
+                        <a href="/" class="text-terminal-orange text-xl font-bold tracking-wider hover:text-glow-orange transition-all">
+                            INKRUNNER<span class="terminal-cursor">_</span>
+                        </a>
+                        <div class="hidden md:flex space-x-6">
+                            <a href="/dashboard" class="text-terminal-text hover:text-terminal-orange transition-colors">Dashboard</a>
+                            <a href="/articles/new" class="text-terminal-text hover:text-terminal-orange transition-colors">New Article</a>
+                            <a href="/settings" class="text-terminal-text hover:text-terminal-orange transition-colors">Settings</a>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <form action="/logout" method="POST">
+                            <button type="submit" class="text-terminal-text hover:text-terminal-blue transition-colors">
+                                Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-1">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="space-y-8">
+                    <h1 class="text-2xl font-bold text-terminal-orange">
+                        &gt; settings<span class="terminal-cursor">_</span>
+                    </h1>
+
+                    {{ if .Error }}
+                    <div class="p-3 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                        {{ .Error }}
+                    </div>
+                    {{ end }}
+
+                    {{ if .Success }}
+                    <div class="p-3 rounded bg-green-500/10 border border-green-500/30 text-green-400 text-sm">
+                        {{ .Success }}
+                    </div>
+                    {{ end }}
+
+                    <div class="grid gap-8 lg:grid-cols-2">
+                        <div class="terminal-card">
+                            <h2 class="text-lg font-bold text-terminal-text mb-4 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-terminal-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                                </svg>
+                                Website Publishing
+                            </h2>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-terminal-text/60 mb-2">
+                                        Website Output Path
+                                    </label>
+                                    <div class="terminal-input w-full bg-terminal-bg/50 text-terminal-text/80">
+                                        {{ .WebsitePath }}
+                                    </div>
+                                    <p class="mt-2 text-xs text-terminal-text/40">
+                                        Set via WEBSITE_PATH environment variable
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="terminal-card">
+                            <h2 class="text-lg font-bold text-terminal-text mb-4 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-terminal-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                </svg>
+                                Change Password
+                            </h2>
+                            <form action="/settings/password" method="POST" class="space-y-4">
+                                <div>
+                                    <label for="current_password" class="block text-sm font-medium text-terminal-text mb-2">
+                                        Current Password
+                                    </label>
+                                    <input type="password"
+                                           id="current_password"
+                                           name="current_password"
+                                           required
+                                           autocomplete="current-password"
+                                           class="terminal-input w-full"
+                                           placeholder="Enter current password">
+                                </div>
+
+                                <div>
+                                    <label for="new_password" class="block text-sm font-medium text-terminal-text mb-2">
+                                        New Password
+                                    </label>
+                                    <input type="password"
+                                           id="new_password"
+                                           name="new_password"
+                                           required
+                                           autocomplete="new-password"
+                                           class="terminal-input w-full"
+                                           placeholder="Enter new password (min 8 chars)">
+                                </div>
+
+                                <div>
+                                    <label for="confirm_password" class="block text-sm font-medium text-terminal-text mb-2">
+                                        Confirm New Password
+                                    </label>
+                                    <input type="password"
+                                           id="confirm_password"
+                                           name="confirm_password"
+                                           required
+                                           autocomplete="new-password"
+                                           class="terminal-input w-full"
+                                           placeholder="Confirm new password">
+                                </div>
+
+                                <button type="submit" class="terminal-btn-primary w-full">
+                                    Update Password
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="terminal-card">
+                        <h2 class="text-lg font-bold text-terminal-text mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-terminal-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            About
+                        </h2>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between py-2 border-b border-terminal-border">
+                                <span class="text-terminal-text/60">Version</span>
+                                <span class="text-terminal-orange font-mono">v{{ .AppVersion }}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-2 border-b border-terminal-border">
+                                <span class="text-terminal-text/60">Website</span>
+                                <a href="https://coredatalabs.com" target="_blank" class="text-terminal-blue hover:text-glow-blue transition-all">
+                                    coredatalabs.com
+                                </a>
+                            </div>
+                            <div class="flex items-center justify-between py-2">
+                                <span class="text-terminal-text/60">Source</span>
+                                <a href="https://github.com/coredatalabs/inkrunner" target="_blank" class="text-terminal-blue hover:text-glow-blue transition-all">
+                                    GitHub Repository
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="border-t border-terminal-border bg-terminal-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between text-sm text-terminal-text/60">
+                    <span>INKRUNNER v0.1</span>
+                    <span>coredatalabs.com</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>
+{{ end }}

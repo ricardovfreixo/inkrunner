@@ -1,0 +1,18 @@
+{{ define "error" }}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error - Inkrunner</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+</head>
+<body class="min-h-screen bg-terminal-bg text-terminal-text flex items-center justify-center">
+    <div class="terminal-card p-8 max-w-md text-center">
+        <h1 class="text-2xl text-red-400 mb-4">error<span class="terminal-cursor">_</span></h1>
+        <p class="text-terminal-text/70 mb-6">{{.Error}}</p>
+        <a href="/articles" class="terminal-btn-secondary px-4 py-2 inline-block">back to articles</a>
+    </div>
+</body>
+</html>
+{{ end }}

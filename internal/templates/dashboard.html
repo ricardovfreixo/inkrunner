@@ -1,0 +1,321 @@
+{{ define "dashboard" }}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0d0d0d">
+    <title>Dashboard | INKRUNNER</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body class="h-full bg-terminal-bg text-terminal-text font-mono antialiased">
+    <div class="min-h-full flex flex-col">
+        <nav class="border-b border-terminal-border bg-terminal-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center space-x-8">
+                        <a href="/" class="text-terminal-orange text-xl font-bold tracking-wider hover:text-glow-orange transition-all">
+                            INKRUNNER<span class="terminal-cursor">_</span>
+                        </a>
+                        <div class="hidden md:flex space-x-6">
+                            <a href="/dashboard" class="text-terminal-text hover:text-terminal-orange transition-colors">Dashboard</a>
+                            <a href="/articles/new" class="text-terminal-text hover:text-terminal-orange transition-colors">New Article</a>
+                            <a href="/settings" class="text-terminal-text hover:text-terminal-orange transition-colors">Settings</a>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <a href="/logout" class="text-terminal-text hover:text-terminal-blue transition-colors">
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-1">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div id="calendar-content">
+                    {{ template "calendar_content" . }}
+                </div>
+            </div>
+        </main>
+
+        <footer class="border-t border-terminal-border bg-terminal-surface">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between text-sm text-terminal-text/60">
+                    <span>INKRUNNER v0.1</span>
+                    <span>coredatalabs.com</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>
+{{ end }}
+
+{{ define "calendar_content" }}
+<div class="space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <h1 class="text-2xl font-bold text-terminal-orange">
+            &gt; calendar<span class="terminal-cursor">_</span>
+        </h1>
+        <a href="/articles/new" class="terminal-btn-primary inline-block text-center no-underline">
+            + New Article
+        </a>
+    </div>
+
+    <div id="pipeline-status" {{ if and .PipelineStatus .PipelineStatus.CurrentJob }}{{ if or (eq (string .PipelineStatus.CurrentJob.Status) "running") (eq (string .PipelineStatus.CurrentJob.Status) "generating_prd") }}hx-get="/dashboard?poll=pipeline" hx-trigger="every 5s" hx-target="#pipeline-status" hx-swap="outerHTML" hx-select="#pipeline-status"{{ end }}{{ end }}>
+        {{ template "pipeline_status" .PipelineStatus }}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="terminal-card">
+            <div class="text-3xl font-bold text-terminal-text">{{ .Stats.Total }}</div>
+            <div class="text-sm text-terminal-text/60 mt-1">Total Articles</div>
+        </div>
+        <div class="terminal-card">
+            <div class="text-3xl font-bold text-terminal-orange">{{ .Stats.Ready }}</div>
+            <div class="text-sm text-terminal-text/60 mt-1">Ready to Publish</div>
+        </div>
+        <div class="terminal-card">
+            <div class="text-3xl font-bold text-green-500">{{ .Stats.Published }}</div>
+            <div class="text-sm text-terminal-text/60 mt-1">Published</div>
+        </div>
+    </div>
+
+    <div class="terminal-card p-0 overflow-hidden">
+        <div class="flex items-center justify-between p-4 border-b border-terminal-border">
+            <button hx-get="/?month={{ .PrevMonth }}"
+                    hx-target="#calendar-content"
+                    hx-swap="innerHTML"
+                    class="px-3 py-1 text-terminal-text hover:text-terminal-orange hover:bg-terminal-bg rounded transition-colors">
+                &lt; Prev
+            </button>
+            <h2 class="text-lg font-bold text-terminal-text">{{ .MonthName }} {{ .Year }}</h2>
+            <button hx-get="/?month={{ .NextMonth }}"
+                    hx-target="#calendar-content"
+                    hx-swap="innerHTML"
+                    class="px-3 py-1 text-terminal-text hover:text-terminal-orange hover:bg-terminal-bg rounded transition-colors">
+                Next &gt;
+            </button>
+        </div>
+
+        <div class="grid grid-cols-7 text-center text-xs text-terminal-text/60 border-b border-terminal-border">
+            <div class="py-2">Sun</div>
+            <div class="py-2">Mon</div>
+            <div class="py-2">Tue</div>
+            <div class="py-2">Wed</div>
+            <div class="py-2">Thu</div>
+            <div class="py-2">Fri</div>
+            <div class="py-2">Sat</div>
+        </div>
+
+        <div class="grid grid-cols-7">
+            {{ range .Days }}
+            <button hx-get="/?month={{ $.Year }}-{{ $.MonthNum }}&date={{ .Date.Format "2006-01-02" }}"
+                    hx-target="#day-articles"
+                    hx-swap="innerHTML"
+                    class="relative p-2 sm:p-4 border-b border-r border-terminal-border min-h-[60px] sm:min-h-[80px] text-left hover:bg-terminal-surface transition-colors {{ if not .IsCurrentMonth }}opacity-40{{ end }} {{ if .IsToday }}bg-terminal-orange/10{{ end }}">
+                <span class="text-sm {{ if .IsToday }}text-terminal-orange font-bold{{ else }}text-terminal-text{{ end }}">{{ .Day }}</span>
+                <div class="absolute bottom-1 sm:bottom-2 left-1 sm:left-2 flex gap-1">
+                    {{ if .HasPublished }}
+                    <span class="w-2 h-2 rounded-full bg-green-500" title="Published articles"></span>
+                    {{ end }}
+                    {{ if .HasScheduled }}
+                    <span class="w-2 h-2 rounded-full bg-terminal-orange" title="Scheduled articles"></span>
+                    {{ end }}
+                </div>
+                {{ if gt .ArticleCount 0 }}
+                <span class="absolute top-1 sm:top-2 right-1 sm:right-2 text-xs text-terminal-text/40">{{ .ArticleCount }}</span>
+                {{ end }}
+            </button>
+            {{ end }}
+        </div>
+    </div>
+
+    <div class="flex gap-4 text-sm text-terminal-text/60">
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+            <span>Published</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-terminal-orange"></span>
+            <span>Scheduled</span>
+        </div>
+    </div>
+
+    <div id="day-articles">
+        {{ template "day_articles" . }}
+    </div>
+</div>
+{{ end }}
+
+{{ define "day_articles" }}
+<div class="space-y-4">
+    <h3 class="text-lg font-bold text-terminal-text">
+        {{ if .SelectedDate }}Articles for {{ .SelectedDate }}{{ else }}Today's Articles{{ end }}
+    </h3>
+    {{ if .Articles }}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {{ range .Articles }}
+        <a href="/articles/{{ .Article.Slug }}/edit" class="terminal-card block hover:border-terminal-orange hover:border-glow-orange transition-all no-underline">
+            <div class="flex items-start justify-between mb-3">
+                <h3 class="text-lg font-bold text-terminal-text truncate flex-1 mr-2">{{ .Article.Title }}</h3>
+                {{ template "dash_status_badge" .Article.Status }}
+            </div>
+
+            <div class="text-sm text-terminal-text/60 mb-2">
+                Created: {{ .Article.CreatedAt.Format "Jan 02, 2006" }}
+            </div>
+            {{ if .Article.ScheduledAt }}
+            <div class="text-sm text-terminal-orange mb-2">
+                Scheduled: {{ .Article.ScheduledAt.Format "Jan 02, 2006" }}
+            </div>
+            {{ end }}
+
+            <div class="flex items-center gap-3 pt-3 border-t border-terminal-border">
+                {{ template "dash_platform_icon" (dict "Platform" "twitter" "Status" (index .Platforms "twitter")) }}
+                {{ template "dash_platform_icon" (dict "Platform" "linkedin" "Status" (index .Platforms "linkedin")) }}
+                {{ template "dash_platform_icon" (dict "Platform" "medium" "Status" (index .Platforms "medium")) }}
+                {{ template "dash_platform_icon" (dict "Platform" "website" "Status" (index .Platforms "website")) }}
+            </div>
+        </a>
+        {{ end }}
+    </div>
+    {{ else }}
+    <div class="terminal-card text-center py-8">
+        <div class="text-terminal-text/60 mb-4">No articles for this date</div>
+        <a href="/articles/new" class="terminal-btn-primary inline-block no-underline">
+            Create new article
+        </a>
+    </div>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ define "dash_status_badge" }}
+{{ if eq . "draft" }}
+<span class="px-2 py-1 text-xs rounded bg-gray-600 text-gray-200">draft</span>
+{{ else if eq . "ready" }}
+<span class="px-2 py-1 text-xs rounded bg-terminal-orange/20 text-terminal-orange">ready</span>
+{{ else if eq . "published" }}
+<span class="px-2 py-1 text-xs rounded bg-green-600/20 text-green-500">published</span>
+{{ else }}
+<span class="px-2 py-1 text-xs rounded bg-gray-600 text-gray-200">{{ . }}</span>
+{{ end }}
+{{ end }}
+
+{{ define "dash_platform_icon" }}
+<div class="flex items-center gap-1 text-xs" title="{{ .Platform }}">
+    {{ if eq .Platform "twitter" }}
+    <svg class="w-4 h-4 {{ if .Status.IsPublished }}text-green-500{{ else if .Status.HasContent }}text-terminal-orange{{ else }}text-gray-500{{ end }}" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+    </svg>
+    {{ else if eq .Platform "linkedin" }}
+    <svg class="w-4 h-4 {{ if .Status.IsPublished }}text-green-500{{ else if .Status.HasContent }}text-terminal-orange{{ else }}text-gray-500{{ end }}" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+    </svg>
+    {{ else if eq .Platform "medium" }}
+    <svg class="w-4 h-4 {{ if .Status.IsPublished }}text-green-500{{ else if .Status.HasContent }}text-terminal-orange{{ else }}text-gray-500{{ end }}" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M13.54 12a6.8 6.8 0 01-6.77 6.82A6.8 6.8 0 010 12a6.8 6.8 0 016.77-6.82A6.8 6.8 0 0113.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75C23.47 6.25 24 8.83 24 12z"/>
+    </svg>
+    {{ else if eq .Platform "website" }}
+    <svg class="w-4 h-4 {{ if .Status.IsPublished }}text-green-500{{ else if .Status.HasContent }}text-terminal-orange{{ else }}text-gray-500{{ end }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+    </svg>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ define "pipeline_status" }}
+{{ if . }}
+{{ if or .CurrentJob (and .RecentJobs (gt (len .RecentJobs) 0)) (gt .QueueLength 0) }}
+<div class="space-y-3">
+    {{ if .CurrentJob }}
+    <div class="terminal-card border-l-4 {{ if eq (string .CurrentJob.Status) "running" }}border-l-green-500{{ else if eq (string .CurrentJob.Status) "generating_prd" }}border-l-terminal-orange{{ else if eq (string .CurrentJob.Status) "reviewing" }}border-l-blue-500{{ else }}border-l-gray-500{{ end }}">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                {{ if or (eq (string .CurrentJob.Status) "running") (eq (string .CurrentJob.Status) "generating_prd") }}
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-terminal-orange animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-terminal-orange font-bold">
+                        {{ if eq (string .CurrentJob.Status) "running" }}Running Pipeline{{ else }}Generating PRD{{ end }}
+                    </span>
+                </div>
+                {{ else if eq (string .CurrentJob.Status) "reviewing" }}
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                    </svg>
+                    <span class="text-blue-500 font-bold">Awaiting Review</span>
+                </div>
+                {{ end }}
+                <span class="text-terminal-text/60 text-sm truncate max-w-md" title="{{ .CurrentJob.Prompt }}">
+                    {{ if gt (len .CurrentJob.Prompt) 60 }}{{ slice .CurrentJob.Prompt 0 60 }}...{{ else }}{{ .CurrentJob.Prompt }}{{ end }}
+                </span>
+            </div>
+            <div class="flex items-center gap-4">
+                {{ if $.ElapsedTime }}
+                <span class="text-terminal-text/60 text-sm">{{ $.ElapsedTime }}</span>
+                {{ end }}
+                {{ if eq (string .CurrentJob.Status) "reviewing" }}
+                <a href="/articles/review/{{ .CurrentJob.ID }}" class="text-blue-500 hover:text-blue-400 text-sm">Review &rarr;</a>
+                {{ end }}
+            </div>
+        </div>
+    </div>
+    {{ end }}
+
+    {{ range .RecentJobs }}
+    <div class="terminal-card border-l-4 {{ if eq (string .Status) "completed" }}border-l-green-500{{ else }}border-l-red-500{{ end }}">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                {{ if eq (string .Status) "completed" }}
+                <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span class="text-green-500 font-bold">Completed</span>
+                {{ else }}
+                <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+                <span class="text-red-500 font-bold">Failed</span>
+                {{ end }}
+                <span class="text-terminal-text/60 text-sm truncate max-w-md" title="{{ .Prompt }}">
+                    {{ if gt (len .Prompt) 60 }}{{ slice .Prompt 0 60 }}...{{ else }}{{ .Prompt }}{{ end }}
+                </span>
+            </div>
+            <div class="flex items-center gap-3">
+                {{ if and (eq (string .Status) "completed") .ArticleSlug }}
+                <a href="/articles/{{ .ArticleSlug }}/edit" class="text-green-500 hover:text-green-400 text-sm">View Article &rarr;</a>
+                {{ end }}
+                {{ if eq (string .Status) "failed" }}
+                <a href="/articles/review/{{ .ID }}" class="text-terminal-orange hover:text-terminal-orange/80 text-sm">Retry</a>
+                {{ end }}
+                <form method="POST" action="/articles/pipeline/{{ .ID }}/dismiss" class="inline">
+                    <button type="submit" class="text-terminal-text/40 hover:text-terminal-text text-sm">Dismiss</button>
+                </form>
+            </div>
+        </div>
+        {{ if and (eq (string .Status) "failed") .ErrorMessage }}
+        <div class="mt-2 text-red-400 text-sm bg-red-500/10 p-2 rounded">
+            {{ .ErrorMessage }}
+        </div>
+        {{ end }}
+    </div>
+    {{ end }}
+
+    {{ if gt .QueueLength 0 }}
+    <div class="text-terminal-text/60 text-sm">
+        {{ .QueueLength }} article{{ if gt .QueueLength 1 }}s{{ end }} queued
+    </div>
+    {{ end }}
+</div>
+{{ end }}
+{{ end }}
+{{ end }}

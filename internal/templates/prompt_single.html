@@ -1,0 +1,28 @@
+{{ define "prompt_single" }}
+<div class="terminal-card bg-terminal-bg">
+    <div class="flex items-center justify-between mb-3">
+        <label for="image-prompt-{{ .Prompt.Order }}" class="block text-sm font-medium text-terminal-text">
+            {{ if eq .Prompt.Order 1 }}Banner Image Prompt{{ else }}Social Card Prompt{{ end }}
+        </label>
+        <div class="flex items-center gap-2">
+            {{ if .Saved }}
+            <span class="text-green-500 text-sm">Saved</span>
+            {{ end }}
+            <button type="button" class="terminal-btn-secondary text-sm flex items-center gap-2"
+                    onclick="copyToClipboardById('image-prompt-{{ .Prompt.Order }}')">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                Copy
+            </button>
+        </div>
+    </div>
+    <textarea id="image-prompt-{{ .Prompt.Order }}" name="image_prompt_{{ .Prompt.Order }}" rows="5"
+              class="terminal-input w-full font-mono text-sm resize-y"
+              placeholder="Describe the {{ if eq .Prompt.Order 1 }}banner{{ else }}social card{{ end }} image for ChatGPT..."
+              hx-post="/articles/{{ .Slug }}/autosave/images"
+              hx-trigger="input changed delay:2s"
+              hx-include="[name='image_prompt_1'], [name='image_prompt_2']"
+              hx-indicator="#save-status">{{ .Prompt.Prompt }}</textarea>
+</div>
+{{ end }}

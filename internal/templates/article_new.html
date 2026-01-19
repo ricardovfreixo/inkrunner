@@ -1,0 +1,57 @@
+{{ define "article_new" }}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Article - Inkrunner</title>
+    <link rel="stylesheet" href="/static/css/output.css">
+</head>
+<body class="min-h-screen bg-terminal-bg text-terminal-text">
+    <div class="max-w-4xl mx-auto p-6">
+        <header class="flex items-center justify-between mb-8">
+            <h1 class="text-2xl text-terminal-orange">new article<span class="terminal-cursor">_</span></h1>
+            <a href="/articles" class="text-terminal-blue hover:text-glow-blue">&larr; back to articles</a>
+        </header>
+
+        {{if .Error}}
+        <div class="bg-red-900/50 border border-red-500 text-red-200 px-4 py-2 mb-4 rounded">
+            {{.Error}}
+        </div>
+        {{end}}
+
+        <form method="POST" action="/articles" class="space-y-6">
+            <div>
+                <label for="title" class="block text-sm text-terminal-text mb-1">title</label>
+                <input type="text" id="title" name="title" required autofocus
+                    value="{{.Title}}"
+                    class="terminal-input w-full" placeholder="Article Title">
+                <p class="text-xs text-terminal-text/50 mt-1">slug will be generated from title (max 50 chars)</p>
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm text-terminal-text mb-1">description</label>
+                <input type="text" id="description" name="description"
+                    value="{{.Description}}"
+                    class="terminal-input w-full" placeholder="Brief description">
+            </div>
+
+            <div>
+                <label for="content" class="block text-sm text-terminal-text mb-1">initial content (optional)</label>
+                <textarea id="content" name="content" rows="12"
+                    class="terminal-input w-full font-mono text-sm" placeholder="Start writing...">{{.Content}}</textarea>
+            </div>
+
+            <div class="flex gap-4">
+                <button type="submit" class="terminal-btn-primary px-6 py-2">
+                    create article
+                </button>
+                <a href="/articles" class="terminal-btn-secondary px-6 py-2 inline-block text-center">
+                    cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
+{{ end }}

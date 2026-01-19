@@ -1,0 +1,58 @@
+{{ define "button-primary" }}
+<button type="{{ if .Type }}{{ .Type }}{{ else }}button{{ end }}"
+        {{ if .ID }}id="{{ .ID }}"{{ end }}
+        {{ if .Name }}name="{{ .Name }}"{{ end }}
+        {{ if .Disabled }}disabled{{ end }}
+        {{ if .HxPost }}hx-post="{{ .HxPost }}"{{ end }}
+        {{ if .HxGet }}hx-get="{{ .HxGet }}"{{ end }}
+        {{ if .HxTarget }}hx-target="{{ .HxTarget }}"{{ end }}
+        {{ if .HxSwap }}hx-swap="{{ .HxSwap }}"{{ end }}
+        class="terminal-btn-primary {{ .Class }}">
+    {{ .Text }}
+</button>
+{{ end }}
+
+{{ define "button-secondary" }}
+<button type="{{ if .Type }}{{ .Type }}{{ else }}button{{ end }}"
+        {{ if .ID }}id="{{ .ID }}"{{ end }}
+        {{ if .Name }}name="{{ .Name }}"{{ end }}
+        {{ if .Disabled }}disabled{{ end }}
+        {{ if .HxPost }}hx-post="{{ .HxPost }}"{{ end }}
+        {{ if .HxGet }}hx-get="{{ .HxGet }}"{{ end }}
+        {{ if .HxTarget }}hx-target="{{ .HxTarget }}"{{ end }}
+        {{ if .HxSwap }}hx-swap="{{ .HxSwap }}"{{ end }}
+        class="terminal-btn-secondary {{ .Class }}">
+    {{ .Text }}
+</button>
+{{ end }}
+
+{{ define "button-link-primary" }}
+<a href="{{ .Href }}"
+   {{ if .ID }}id="{{ .ID }}"{{ end }}
+   class="terminal-btn-primary inline-block text-center no-underline {{ .Class }}">
+    {{ .Text }}
+</a>
+{{ end }}
+
+{{ define "button-link-secondary" }}
+<a href="{{ .Href }}"
+   {{ if .ID }}id="{{ .ID }}"{{ end }}
+   class="terminal-btn-secondary inline-block text-center no-underline {{ .Class }}">
+    {{ .Text }}
+</a>
+{{ end }}
+
+{{ define "button-danger" }}
+<button type="{{ if .Type }}{{ .Type }}{{ else }}button{{ end }}"
+        {{ if .ID }}id="{{ .ID }}"{{ end }}
+        {{ if .Name }}name="{{ .Name }}"{{ end }}
+        {{ if .Disabled }}disabled{{ end }}
+        {{ if .HxPost }}hx-post="{{ .HxPost }}"{{ end }}
+        {{ if .HxDelete }}hx-delete="{{ .HxDelete }}"{{ end }}
+        {{ if .HxTarget }}hx-target="{{ .HxTarget }}"{{ end }}
+        {{ if .HxSwap }}hx-swap="{{ .HxSwap }}"{{ end }}
+        {{ if .HxConfirm }}hx-confirm="{{ .HxConfirm }}"{{ end }}
+        class="terminal-btn bg-red-600 text-white hover:bg-red-500 {{ .Class }}">
+    {{ .Text }}
+</button>
+{{ end }}

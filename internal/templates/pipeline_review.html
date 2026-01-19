@@ -1,0 +1,236 @@
+{{ define "pipeline_review" }}
+{{ template "base" . }}
+{{ end }}
+
+{{ define "title" }}Review PRD | INKRUNNER{{ end }}
+
+{{ define "content" }}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-terminal-orange">
+                &gt; Review PRD<span class="terminal-cursor">_</span>
+            </h1>
+            <p class="text-sm text-terminal-text/60 mt-1">
+                Job #{{ .Job.ID }} · {{ .Job.CreatedAt.Format "Jan 02, 2006 3:04 PM" }}
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            {{ template "pipeline-status-badge" . }}
+        </div>
+    </div>
+
+    <details class="terminal-card bg-terminal-bg">
+        <summary class="cursor-pointer text-terminal-text hover:text-terminal-orange transition-colors">
+            <span class="text-sm font-medium">Original Prompt</span>
+        </summary>
+        <div class="mt-4 p-4 bg-terminal-surface rounded border border-terminal-border">
+            <p class="text-sm text-terminal-text whitespace-pre-wrap">{{ .Job.Prompt }}</p>
+        </div>
+    </details>
+
+    <div class="terminal-card p-0">
+        <div class="border-b border-terminal-border bg-terminal-bg/50 px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-medium text-terminal-text">Generated PRD</h2>
+                    <p class="text-sm text-terminal-text/60">Edit the PRD below before sending to the pipeline</p>
+                </div>
+                <span id="save-status" class="text-sm text-terminal-text/60"></span>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <form id="prd-form">
+                <textarea id="prd-content" name="prd_content" rows="30"
+                          class="terminal-input w-full font-mono text-sm resize-y min-h-[600px]"
+                          placeholder="PRD content will appear here...">{{ .PRDContent }}</textarea>
+            </form>
+        </div>
+
+        <div class="border-t border-terminal-border bg-terminal-bg/50 px-6 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <button type="button" id="cancel-btn"
+                        class="terminal-btn bg-red-600 text-white hover:bg-red-500 flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                    Cancel
+                </button>
+                <div class="flex items-center gap-3">
+                    <button type="button" id="refine-btn"
+                            class="terminal-btn bg-orange-600 text-white hover:bg-orange-500 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Save Changes
+                    </button>
+                    <button type="button" id="start-btn"
+                            class="terminal-btn-primary flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Send to Pipeline
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const jobId = {{ .Job.ID }};
+
+document.getElementById('cancel-btn').addEventListener('click', function() {
+    if (!confirm('Are you sure you want to cancel this pipeline job?')) return;
+
+    const btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="animate-pulse">Cancelling...</span>';
+
+    fetch(`/articles/pipeline/${jobId}/cancel`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'cancelled') {
+                window.location.href = '/articles/new';
+            } else if (data.error) {
+                alert('Failed to cancel: ' + data.error);
+                btn.disabled = false;
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg> Cancel`;
+            }
+        })
+        .catch(err => {
+            console.error('Cancel failed', err);
+            alert('Failed to cancel job');
+            btn.disabled = false;
+            btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg> Cancel`;
+        });
+});
+
+document.getElementById('refine-btn').addEventListener('click', function() {
+    const btn = this;
+    const prdContent = document.getElementById('prd-content').value;
+    const status = document.getElementById('save-status');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="animate-pulse">Saving...</span>';
+
+    const formData = new FormData();
+    formData.append('prd_content', prdContent);
+
+    fetch(`/articles/pipeline/${jobId}/refine`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'updated') {
+            status.textContent = 'Saved';
+            status.classList.remove('text-red-500');
+            status.classList.add('text-green-500');
+            setTimeout(() => {
+                status.textContent = '';
+            }, 2000);
+        } else if (data.error) {
+            status.textContent = 'Save failed: ' + data.error;
+            status.classList.remove('text-green-500');
+            status.classList.add('text-red-500');
+        }
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg> Save Changes`;
+    })
+    .catch(err => {
+        console.error('Refine failed', err);
+        status.textContent = 'Save failed';
+        status.classList.remove('text-green-500');
+        status.classList.add('text-red-500');
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg> Save Changes`;
+    });
+});
+
+document.getElementById('start-btn').addEventListener('click', function() {
+    if (!confirm('Send this PRD to the pipeline for execution?')) return;
+
+    const btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="animate-pulse">Starting...</span>';
+
+    fetch(`/articles/pipeline/${jobId}/start`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'started') {
+                window.location.href = '/dashboard';
+            } else if (data.error) {
+                alert('Failed to start: ' + data.error);
+                btn.disabled = false;
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg> Send to Pipeline`;
+            }
+        })
+        .catch(err => {
+            console.error('Start failed', err);
+            alert('Failed to start pipeline');
+            btn.disabled = false;
+            btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg> Send to Pipeline`;
+        });
+});
+</script>
+{{ end }}
+
+{{ define "pipeline-status-badge" }}
+{{ if eq (printf "%s" .Job.Status) "queued" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-terminal-border text-terminal-text">
+    <span class="w-1.5 h-1.5 rounded-full bg-gray-500 mr-1.5"></span>
+    Queued
+</span>
+{{ else if eq (printf "%s" .Job.Status) "generating_prd" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-terminal-orange/20 text-terminal-orange">
+    <span class="w-1.5 h-1.5 rounded-full bg-terminal-orange mr-1.5 animate-pulse"></span>
+    Generating PRD
+</span>
+{{ else if eq (printf "%s" .Job.Status) "reviewing" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-terminal-blue/20 text-terminal-blue">
+    <span class="w-1.5 h-1.5 rounded-full bg-terminal-blue mr-1.5"></span>
+    Reviewing
+</span>
+{{ else if eq (printf "%s" .Job.Status) "running" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-green-500/20 text-green-400">
+    <span class="w-1.5 h-1.5 rounded-full bg-green-500 mr-1.5 animate-pulse"></span>
+    Running
+</span>
+{{ else if eq (printf "%s" .Job.Status) "completed" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-green-500/20 text-green-400">
+    <span class="w-1.5 h-1.5 rounded-full bg-green-500 mr-1.5"></span>
+    Completed
+</span>
+{{ else if eq (printf "%s" .Job.Status) "failed" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-red-500/20 text-red-400">
+    <span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5"></span>
+    Failed
+</span>
+{{ else if eq (printf "%s" .Job.Status) "cancelled" }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-terminal-border text-terminal-text/60">
+    <span class="w-1.5 h-1.5 rounded-full bg-gray-500 mr-1.5"></span>
+    Cancelled
+</span>
+{{ else }}
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-terminal-border text-terminal-text/60">
+    {{ .Job.Status }}
+</span>
+{{ end }}
+{{ end }}

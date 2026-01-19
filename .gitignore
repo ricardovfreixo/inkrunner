@@ -1,0 +1,55 @@
+# Environment
+.env
+
+# Database
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Dependencies
+node_modules/
+
+# Ralph / PRD files
+.ralph/
+PRD/
+PRD*.md
+progress.json
+progress.md
+
+# Pipeline temp files
+.pipeline/*
+!.pipeline/.gitkeep
+
+# Research directory (user content)
+research/
+
+# Design references (user content)
+input_design/
+
+# Binaries
+/inkrunner
+/server
+*.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage.out
+coverage.html
+
+# Build artifacts
+dist/
+bin/
+tmp/
+
+# Claude
+.claude/
